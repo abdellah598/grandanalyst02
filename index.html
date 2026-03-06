@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GrandAnalyst — محلل الشطرنج</title>
+<meta name="description" content="حلّل مباريات الشطرنج فورياً بالذكاء الاصطناعي — بالعربية">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.2/chess.js"></script>
+<script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+<style>
+:root{
+  --bg:#0d0d0d;--s1:#141414;--s2:#1c1c1c;--s3:#252525;--s4:#2e2e2e;
+  --line:rgba(255,255,255,.07);--txt:#f0f0f0;--sub:#606060;
+  --gold:#c8a951;--gold2:#e6c97a;
+  --green:#22c55e;--red:#ef4444;--orange:#f97316;--blue:#60a5fa;
+  --mono:'IBM Plex Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--txt);font-family:'Tajawal',sans-serif;min-height:100vh}
+#adTop{width:100%;height:60px;border-bottom:1px solid var(--line);background:var(--s1)}
+header{background:var(--s1);border-bottom:1px solid var(--line);padding:13px 20px;position:sticky;top:0;z-index:100}
+.hrow{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;cursor:pointer}
+.king{font-size:26px}.bname{font-size:16px;font-weight:900}.bsub{font-size:10px;color:var(--sub)}
+.hbtns{display:flex;gap:8px;align-items:center}
+.hbtn{background:transparent;border:1px solid var(--line);color:var(--sub);padding:6px 13px;border-radius:8px;cursor:pointer;font-family:'Tajawal',sans-serif;font-size:12px;font-weight:600;transition:.15s}
+.hbtn:hover{color:var(--txt)}
+.hbtn.gold{background:var(--gold);border-color:var(--gold);color:#000;font-weight:700}
+.hbtn.gold:hover{background:var(--gold2)}
+.sdot{width:6px;height:6px;border-radius:50%;background:var(--sub);display:inline-block;margin-left:4px}
+.sdot.ok{background:var(--green);box-shadow:0 0 5px var(--green)}
+
+/* LANDING */
+#landingPage{max-width:1100px;margin:0 auto;padding:16px 20px 60px}
+.hero{text-align:center;padding:60px 20px 50px}
+.hero-tag{display:inline-block;background:rgba(200,169,81,.1);border:1px solid rgba(200,169,81,.25);color:var(--gold);padding:5px 14px;border-radius:99px;font-size:12px;margin-bottom:20px}
+.hero h1{font-size:clamp(28px,5vw,54px);font-weight:900;line-height:1.1;margin-bottom:16px}
+.hero h1 em{font-style:normal;background:linear-gradient(135deg,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{font-size:16px;color:var(--sub);max-width:480px;margin:0 auto 28px;line-height:1.7}
+.hero-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn-hero{padding:13px 28px;border-radius:10px;font-family:'Tajawal',sans-serif;font-size:15px;font-weight:800;cursor:pointer;transition:.15s;border:none}
+.btn-hero.main{background:var(--gold);color:#000}.btn-hero.main:hover{background:var(--gold2)}
+.btn-hero.sec{background:transparent;border:1px solid var(--line);color:var(--txt)}.btn-hero.sec:hover{border-color:rgba(255,255,255,.2)}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:40px 0 24px}
+.feat{background:var(--s1);border:1px solid var(--line);border-radius:13px;padding:20px 16px}
+.feat-icon{font-size:24px;margin-bottom:10px}
+.feat-title{font-size:14px;font-weight:700;margin-bottom:6px}
+.feat-desc{font-size:12px;color:var(--sub);line-height:1.6}
+.hist-section{background:var(--s1);border:1px solid var(--line);border-radius:13px;padding:16px;margin-top:14px}
+.hist-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px}
+.hist-lbl{font-size:10px;font-weight:700;color:var(--sub);letter-spacing:.8px;text-transform:uppercase}
+.btn-ch{background:transparent;border:none;color:var(--sub);font-size:11px;cursor:pointer;font-family:'Tajawal',sans-serif}.btn-ch:hover{color:var(--red)}
+.hist-empty{font-size:13px;color:var(--sub);text-align:center;padding:14px}
+.hist-list{display:flex;flex-direction:column;gap:7px}
+.hist-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--s2);border-radius:9px;cursor:pointer;transition:.15s;border:1px solid var(--line)}
+.hist-item:hover{background:var(--s3)}
+.hist-acc{font-size:18px;font-weight:900;font-family:var(--mono);min-width:46px}
+.hist-info{flex:1}.hist-date{font-size:10px;color:var(--sub)}.hist-moves{font-size:11px;color:var(--sub)}
+.hist-del{background:transparent;border:none;color:var(--sub);cursor:pointer;font-size:13px;opacity:.5}.hist-del:hover{opacity:1;color:var(--red)}
+
+/* ANALYZER */
+#analyzerPage{display:none;max-width:1100px;margin:0 auto;padding:16px 20px}
+.back-btn{background:var(--s2);border:1px solid var(--line);color:var(--sub);padding:7px 14px;border-radius:8px;cursor:pointer;font-family:'Tajawal',sans-serif;font-size:12px;font-weight:600;margin-bottom:12px;display:inline-block;transition:.15s}
+.back-btn:hover{color:var(--txt)}
+.input-card{background:var(--s1);border:1px solid var(--line);border-radius:13px;padding:20px;margin-bottom:18px}
+.sec-lbl{font-size:10px;font-weight:700;color:var(--sub);letter-spacing:1px;text-transform:uppercase;margin-bottom:11px;display:block}
+.tabs{display:flex;gap:3px;background:var(--s2);border-radius:8px;padding:3px;margin-bottom:14px}
+.tab{flex:1;padding:8px;border:none;border-radius:6px;background:transparent;color:var(--sub);font-family:'Tajawal',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:.15s}
+.tab.on{background:var(--s4);color:var(--txt)}
+.tc{display:none}.tc.on{display:block}
+textarea.pgn{width:100%;background:var(--s2);border:1px solid var(--line);border-radius:8px;padding:11px;color:var(--txt);font-family:var(--mono);font-size:11px;resize:vertical;min-height:100px;direction:ltr;line-height:1.6;transition:border-color .15s}
+textarea.pgn:focus{outline:none;border-color:rgba(200,169,81,.4)}
+textarea.pgn::placeholder{color:var(--sub);font-size:10px}
+input.ibox{width:100%;background:var(--s2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:var(--txt);font-family:var(--mono);font-size:13px;direction:ltr;transition:border-color .15s}
+input.ibox:focus{outline:none;border-color:rgba(200,169,81,.4)}
+.hint{font-size:10px;color:var(--sub);margin-top:5px}
+.depth-row{display:flex;align-items:center;gap:10px;margin-top:11px}
+.depth-row label{font-size:11px;color:var(--sub);white-space:nowrap}
+input[type=range]{flex:1;height:3px;accent-color:var(--gold);cursor:pointer}
+.dv{font-size:11px;font-weight:700;color:var(--gold);font-family:var(--mono);min-width:18px}
+.err{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:8px;padding:9px 12px;color:#fca5a5;font-size:12px;display:none;margin-top:9px}
+.err.on{display:block}
+.btn-go{width:100%;margin-top:12px;padding:13px;background:var(--gold);border:none;border-radius:9px;color:#000;font-family:'Tajawal',sans-serif;font-size:15px;font-weight:800;cursor:pointer;transition:.15s}
+.btn-go:hover{background:var(--gold2)}
+.btn-go:disabled{opacity:.4;cursor:not-allowed}
+
+/* LOADING */
+#loadingCard{display:none;background:var(--s1);border:1px solid var(--line);border-radius:13px;padding:32px 20px;text-align:center;margin-bottom:18px}
+.load-icon{font-size:36px;margin-bottom:14px;display:inline-block;animation:spin 2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.load-title{font-size:15px;font-weight:700;margin-bottom:6px}
+.load-sub{font-size:12px;color:var(--sub);margin-bottom:16px;font-family:var(--mono)}
+.prog-bg{height:4px;background:var(--s3);border-radius:99px;overflow:hidden;margin-bottom:7px}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:99px;width:0%;transition:width .35s}
+.prog-txt{font-size:10px;color:var(--sub);font-family:var(--mono)}
+.load-tip-wrap{margin-top:20px;padding:12px 14px;background:var(--s2);border-radius:9px;text-align:right;border:1px solid var(--line)}
+.load-tip-lbl{font-size:10px;color:var(--gold);font-weight:700;letter-spacing:.5px;margin-bottom:5px}
+.load-tip-txt{font-size:12px;color:var(--sub);line-height:1.6}
+
+/* RESULTS */
+#resultsSection{display:none}
+.summary{background:var(--s1);border:1px solid var(--line);border-radius:13px;padding:18px 20px;margin-bottom:13px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:13px}
+.acc-big{font-size:44px;font-weight:900;line-height:1;font-family:var(--mono)}
+.acc-sub{font-size:11px;color:var(--sub);margin-top:2px}
+.grade-badge{font-size:11px;font-weight:700;padding:3px 11px;border-radius:99px;display:inline-block;margin-top:5px}
+.gA{background:rgba(34,197,94,.12);color:var(--green)}
+.gB{background:rgba(200,169,81,.12);color:var(--gold)}
+.gC{background:rgba(249,115,22,.12);color:var(--orange)}
+.gD{background:rgba(239,68,68,.12);color:var(--red)}
+.stat-pills{display:flex;gap:7px;flex-wrap:wrap}
+.spill{background:var(--s2);border-radius:9px;padding:9px 13px;min-width:54px;text-align:center}
+.spill-n{font-size:20px;font-weight:900;font-family:var(--mono)}
+.spill-l{font-size:9px;color:var(--sub);margin-top:2px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.sum-actions{display:flex;gap:7px;flex-wrap:wrap}
+.act-btn{background:var(--s2);border:1px solid var(--line);color:var(--sub);padding:7px 12px;border-radius:8px;cursor:pointer;font-family:'Tajawal',sans-serif;font-size:12px;font-weight:600;transition:.15s}
+.act-btn:hover{color:var(--txt)}
+.act-btn.sh:hover{border-color:var(--green);color:var(--green)}
+.opening-badge{background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.2);border-radius:10px;padding:10px 16px;margin-bottom:13px;display:flex;align-items:center;gap:10px}
+.opening-badge.hidden{display:none}
+.ob-icon{font-size:20px}.ob-name{font-size:13px;font-weight:700;color:var(--blue)}.ob-sub{font-size:11px;color:var(--sub);margin-top:2px}
+.graph-card{background:var(--s1);border:1px solid var(--line);border-radius:13px;padding:13px 16px;margin-bottom:13px}
+.graph-lbl{font-size:10px;color:var(--sub);letter-spacing:.8px;text-transform:uppercase;margin-bottom:9px;font-weight:700}
+.graph-wrap{position:relative;height:80px;background:var(--s2);border-radius:8px;overflow:hidden;cursor:pointer}
+.gcursor{position:absolute;top:0;bottom:0;width:2px;background:rgba(200,169,81,.7);pointer-events:none;display:none}
+svg.gsvg{width:100%;height:100%}
+.analysis-wrap{display:grid;grid-template-columns:300px 1fr;gap:13px;align-items:start}
+.board-card{background:var(--s1);border:1px solid var(--line);border-radius:13px;padding:13px;position:sticky;top:68px}
+.bm-info{font-size:13px;font-weight:700;font-family:var(--mono);color:var(--gold);margin-bottom:2px}
+.bm-sub{font-size:10px;color:var(--sub);line-height:1.5;min-height:16px;margin-bottom:9px}
+#board{border-radius:7px;overflow:hidden;width:100%!important}
+.board-b72b1 .square-55d63{background:#f0d9b5!important}
+.board-b72b1 .square-55d63.black-3c85d{background:#b58863!important}
+.highlight-from{background:rgba(200,169,81,.45)!important}
+.highlight-to{background:rgba(200,169,81,.65)!important}
+.highlight-best{background:rgba(34,197,94,.35)!important}
+.nav-row{display:flex;gap:5px;justify-content:center;margin-top:9px}
+.nbtn{background:var(--s2);border:1px solid var(--line);color:var(--txt);width:36px;height:34px;border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:.15s;flex:1}
+.nbtn:hover{background:var(--s3)}.nbtn:disabled{opacity:.3;cursor:not-allowed}
+.eval-row{display:flex;align-items:center;gap:7px;margin-top:8px;padding:8px 11px;background:var(--s2);border-radius:8px}
+.eval-bar-w{flex:1;height:5px;background:var(--s3);border-radius:99px;overflow:hidden}
+.eval-fill{height:100%;border-radius:99px;background:var(--green);transition:width .5s}
+.eval-num{font-size:12px;font-weight:700;font-family:var(--mono);min-width:42px;text-align:center}
+.eval-side{font-size:9px;color:var(--sub)}
+.best-hint{margin-top:7px;padding:7px 10px;background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.15);border-radius:7px;font-size:11px;color:var(--green);font-family:var(--mono);display:none}
+.alt-line{margin-top:6px;padding:7px 10px;background:rgba(96,165,250,.05);border:1px solid rgba(96,165,250,.15);border-radius:7px;font-size:11px;color:var(--blue);display:none}
+.moves-card{background:var(--s1);border:1px solid var(--line);border-radius:13px;overflow:hidden;max-height:490px;display:flex;flex-direction:column}
+.moves-head{padding:10px 13px;border-bottom:1px solid var(--line);font-size:10px;font-weight:700;color:var(--sub);letter-spacing:.7px;text-transform:uppercase;flex-shrink:0;display:flex;justify-content:space-between}
+.col-h{display:grid;grid-template-columns:24px 1fr 56px 48px 72px;gap:5px;padding:6px 11px;border-bottom:1px solid var(--line);font-size:9px;color:var(--sub);font-weight:700;letter-spacing:.5px;text-transform:uppercase;flex-shrink:0}
+.mv-row{display:grid;grid-template-columns:24px 1fr 56px 48px 72px;gap:5px;padding:8px 11px;border-bottom:1px solid rgba(255,255,255,.03);align-items:start;cursor:pointer;transition:background .1s}
+.mv-row:hover{background:var(--s2)}.mv-row.active{background:rgba(200,169,81,.1);border-right:2px solid var(--gold)}
+.mv-row:last-child{border-bottom:none}
+.mvs{overflow-y:auto;flex:1}.mvs::-webkit-scrollbar{width:3px}.mvs::-webkit-scrollbar-thumb{background:var(--s4);border-radius:99px}
+.mn{font-size:10px;color:var(--sub);font-family:var(--mono);padding-top:2px}
+.ms{font-size:13px;font-weight:700;font-family:var(--mono)}
+.mv-expl{font-size:10px;color:var(--sub);margin-top:2px;line-height:1.4}
+.mev{font-size:11px;font-family:var(--mono);font-weight:600;padding-top:2px}
+.mev.p{color:var(--green)}.mev.n{color:var(--red)}.mev.z{color:var(--sub)}
+.mw{font-size:11px;font-family:var(--mono);font-weight:600;padding-top:2px}
+.mtype{display:inline-block;font-size:9px;font-weight:700;padding:2px 6px;border-radius:99px;white-space:nowrap;margin-top:1px}
+.tb{background:rgba(34,197,94,.1);color:var(--green)}.tg{background:rgba(96,165,250,.1);color:var(--blue)}
+.ti{background:rgba(200,169,81,.1);color:var(--gold)}.tm{background:rgba(249,115,22,.1);color:var(--orange)}.tx{background:rgba(239,68,68,.1);color:var(--red)}
+.train-card{background:var(--s1);border:1px solid var(--line);border-radius:13px;padding:16px;margin-top:13px}
+.train-title{font-size:10px;font-weight:700;color:var(--sub);letter-spacing:.8px;text-transform:uppercase;margin-bottom:12px}
+.tips{display:flex;flex-direction:column;gap:9px}
+.tip{display:flex;flex-wrap:wrap;gap:10px;padding:10px 12px;background:var(--s2);border-radius:9px;border:1px solid var(--line);font-size:13px;line-height:1.65}
+.tipn{font-size:10px;font-weight:700;color:var(--gold);font-family:var(--mono);flex-shrink:0;margin-top:3px}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.on{display:flex}
+.modal{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:26px;max-width:400px;width:100%}
+.modal h3{font-size:16px;font-weight:800;margin-bottom:5px}.modal p{font-size:12px;color:var(--sub);margin-bottom:18px;line-height:1.6}
+.share-card{background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px;text-align:center}
+.share-score{font-size:34px;font-weight:900;font-family:var(--mono);color:var(--gold)}
+.share-btns{display:flex;gap:7px}
+.sbtn{flex:1;padding:10px;border-radius:8px;border:none;font-family:'Tajawal',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:.15s}
+.sbtn.copy{background:var(--gold);color:#000}.sbtn.copy:hover{background:var(--gold2)}
+.sbtn.close{background:var(--s2);border:1px solid var(--line);color:var(--sub)}.sbtn.close:hover{color:var(--txt)}
+footer{text-align:center;padding:22px;font-size:11px;color:var(--sub);border-top:1px solid var(--line);margin-top:28px}
+@media(max-width:720px){
+  .features{grid-template-columns:1fr}
+  .analysis-wrap{grid-template-columns:1fr}
+  .summary{justify-content:center;text-align:center}
+  .stat-pills{justify-content:center}
+  .col-h,.mv-row{grid-template-columns:20px 1fr 48px 42px 62px;gap:4px;padding:7px 9px}
+}
+</style>
+</head>
+<body>
+<div id="adTop"></div>
+<header>
+  <div class="hrow">
+    <div class="brand" onclick="showLanding()">
+      <div class="king">♛</div>
+      <div><div class="bname">GrandAnalyst</div><div class="bsub">محلل الشطرنج بالذكاء الاصطناعي</div></div>
+    </div>
+    <div class="hbtns">
+      <span class="sdot" id="sDot"></span>
+      <span style="font-size:10px;color:var(--sub);margin-left:5px" id="sLbl">جارٍ الاتصال...</span>
+      <button class="hbtn" onclick="showPage('history')">سجل المباريات</button>
+      <button class="hbtn gold" onclick="showPage('analyzer')">حلّل الآن</button>
+    </div>
+  </div>
+</header>
+
+<!-- LANDING -->
+<div id="landingPage">
+  <div class="hero">
+    <div class="hero-tag">⚡ تحليل فوري — بالعربية</div>
+    <h1>حلّل مباراتك<br>و<em>ارتقِ بمستواك</em></h1>
+    <p>اكتشف أخطاءك، افهم الافتتاحيات، واحصل على خطة تدريب شخصية — فوراً وبالعربية</p>
+    <div class="hero-btns">
+      <button class="btn-hero main" onclick="showPage('analyzer')">ابدأ التحليل مجاناً</button>
+      <button class="btn-hero sec" onclick="document.getElementById('feats').scrollIntoView({behavior:'smooth'})">كيف يعمل؟</button>
+    </div>
+  </div>
+  <div class="features" id="feats">
+    <div class="feat"><div class="feat-icon">⚡</div><div class="feat-title">تحليل فوري</div><div class="feat-desc">كل حركة تُحلَّل في ثوانٍ بمحرك Lichess Cloud — بدون انتظار</div></div>
+    <div class="feat"><div class="feat-icon">📖</div><div class="feat-title">تعرف على الافتتاحية</div><div class="feat-desc">يحدد افتتاحيتك تلقائياً ويشرح نقاط قوتها وضعفها بالعربية</div></div>
+    <div class="feat"><div class="feat-icon">🎯</div><div class="feat-title">خطة تدريب شخصية</div><div class="feat-desc">نصائح مبنية على أخطائك الفعلية — لا نصائح عامة</div></div>
+  </div>
+  <div class="hist-section">
+    <div class="hist-head">
+      <span class="hist-lbl">آخر مباراياتك</span>
+      <button class="btn-ch" onclick="clearHistory()">مسح الكل</button>
+    </div>
+    <div id="histList"><div class="hist-empty">لا توجد مباريات بعد — حلّل أول مباراة!</div></div>
+  </div>
+</div>
+
+<!-- ANALYZER -->
+<div id="analyzerPage">
+  <button class="back-btn" onclick="showLanding()">← الرئيسية</button>
+  <div class="input-card" id="inputCard">
+    <span class="sec-lbl">أدخل مباراتك</span>
+    <div class="tabs">
+      <button class="tab on" onclick="sw('pgn',this)">📋 PGN</button>
+      <button class="tab" onclick="sw('usr',this)">👤 Chess.com</button>
+      <button class="tab" onclick="sw('fen',this)">♟ FEN</button>
+    </div>
+    <div class="tc on" id="tc-pgn">
+      <textarea class="pgn" id="pgnIn" placeholder="1. e4 e5 2. Nf3 Nc6 ...&#10;&#10;من Chess.com: المباراة ← Share ← Copy PGN ← الصق هنا"></textarea>
+      <p class="hint">يقبل PGN من Chess.com و Lichess</p>
+    </div>
+    <div class="tc" id="tc-usr">
+      <input class="ibox" id="usrIn" placeholder="اسم حسابك في Chess.com" dir="ltr">
+      <p class="hint">يجلب آخر مباراة لك تلقائياً</p>
+    </div>
+    <div class="tc" id="tc-fen">
+      <input class="ibox" id="fenIn" value="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" dir="ltr">
+      <p class="hint">تحليل موضع واحد مع أفضل حركة</p>
+    </div>
+    <div class="depth-row">
+      <label>عمق التحليل</label>
+      <input type="range" id="dep" min="10" max="20" value="14" oninput="ge('dv').textContent=this.value">
+      <span class="dv" id="dv">14</span>
+    </div>
+    <div class="err" id="errBox"><span id="errMsg"></span></div>
+    <button class="btn-go" id="btnGo" onclick="runAnalysis()">حلّل المباراة</button>
+  </div>
+
+  <div id="loadingCard">
+    <div class="load-icon">⚙️</div>
+    <div class="load-title" id="loadTitle">جارٍ التحليل</div>
+    <div class="load-sub" id="loadSub">كل حركة تُحلَّل بدقة</div>
+    <div class="prog-bg"><div class="prog-fill" id="progFill"></div></div>
+    <div class="prog-txt" id="progTxt"></div>
+    <div class="load-tip-wrap">
+      <div class="load-tip-lbl">💡 هل تعلم؟</div>
+      <div class="load-tip-txt" id="loadTipTxt"></div>
+    </div>
+  </div>
+
+  <div id="resultsSection">
+    <div class="summary">
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <div>
+          <div class="acc-big" id="accN">—</div>
+          <div class="acc-sub">دقة اللعب</div>
+          <span class="grade-badge" id="accG">—</span>
+        </div>
+        <div class="stat-pills">
+          <div class="spill"><div class="spill-n" style="color:var(--green)" id="sB">0</div><div class="spill-l">مثالية</div></div>
+          <div class="spill"><div class="spill-n" style="color:var(--blue)" id="sG">0</div><div class="spill-l">جيدة</div></div>
+          <div class="spill"><div class="spill-n" style="color:var(--orange)" id="sM">0</div><div class="spill-l">أخطاء</div></div>
+          <div class="spill"><div class="spill-n" style="color:var(--red)" id="sX">0</div><div class="spill-l">فادحة</div></div>
+        </div>
+      </div>
+      <div class="sum-actions">
+        <button class="act-btn sh" onclick="openShare()">🔗 مشاركة</button>
+        <button class="act-btn" onclick="doReset()">← جديد</button>
+      </div>
+    </div>
+    <div class="opening-badge hidden" id="openingBadge">
+      <div class="ob-icon">📖</div>
+      <div><div class="ob-name" id="openingName"></div><div class="ob-sub" id="openingDesc"></div></div>
+    </div>
+    <div class="graph-card">
+      <div class="graph-lbl">مخطط التقييم — انقر لرؤية الحركة</div>
+      <div class="graph-wrap" id="graphWrap" onclick="graphClick(event)">
+        <div class="gcursor" id="gcursor"></div>
+        <svg class="gsvg" id="gsvg" viewBox="0 0 800 80" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+    <div class="analysis-wrap">
+      <div class="board-card">
+        <div class="bm-info" id="bmInfo">الوضع الابتدائي</div>
+        <div class="bm-sub" id="bmSub"></div>
+        <div id="board"></div>
+        <div class="nav-row">
+          <button class="nbtn" id="btnFirst" onclick="goMove(-1)">⏮</button>
+          <button class="nbtn" id="btnPrev" onclick="goMove(curMove-1)">◀</button>
+          <button class="nbtn" id="btnNext" onclick="goMove(curMove+1)">▶</button>
+          <button class="nbtn" id="btnLast" onclick="goMove(allMoves.length-1)">⏭</button>
+        </div>
+        <div class="eval-row">
+          <span class="eval-side">أبيض</span>
+          <div class="eval-bar-w"><div class="eval-fill" id="evalFill" style="width:50%"></div></div>
+          <span class="eval-side">أسود</span>
+          <span class="eval-num" id="evNum">0.00</span>
+        </div>
+        <div class="best-hint" id="bestHint">★ أفضل حركة: <strong id="bestMoveTxt"></strong></div>
+        <div class="alt-line" id="altLine"></div>
+      </div>
+      <div class="moves-card">
+        <div class="moves-head">
+          <span>تحليل الحركات</span>
+          <span id="mvCount" style="font-family:var(--mono)"></span>
+        </div>
+        <div class="col-h"><span>#</span><span>الحركة</span><span>تقييم</span><span>فوز%</span><span>تقدير</span></div>
+        <div class="mvs" id="mvList"></div>
+      </div>
+    </div>
+    <div class="train-card">
+      <div class="train-title">خطة التطوير الشخصية</div>
+      <div class="tips" id="tipList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SHARE MODAL -->
+<div class="modal-overlay" id="shareModal">
+  <div class="modal">
+    <h3>مشاركة نتيجتك</h3>
+    <p>شارك تحليل مباراتك وأثبت مستواك</p>
+    <div class="share-card">
+      <div class="share-score" id="shareScore">—</div>
+      <div style="font-size:12px;color:var(--sub);margin-top:5px" id="shareDetails"></div>
+      <div style="font-size:10px;color:var(--sub);margin-top:8px">grandanalyst.netlify.app</div>
+    </div>
+    <div class="share-btns">
+      <button class="sbtn copy" onclick="copyShare()">📋 نسخ النتيجة</button>
+      <button class="sbtn close" onclick="closeShare()">إغلاق</button>
+    </div>
+  </div>
+</div>
+<footer>GrandAnalyst · تحليل مدعوم بـ Lichess Cloud Engine · grandanalyst.netlify.app</footer>
+
+<script>
+const ge = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let curTab='pgn', board=null, allMoves=[], curMove=-1, lastAcc=0, lastMoves=0;
+
+// ── OPENINGS ──
+const OPENINGS=[
+  {m:'e2e4 e7e5 g1f3 b8c6 f1b5',n:'دفاع رى (Ruy Lopez)',d:'افتتاحية الأبطال — يضغط على بيدق e5'},
+  {m:'e2e4 e7e5 g1f3 b8c6 f1c4',n:'الافتتاح الإيطالي',d:'يضغط على f7 مبكراً'},
+  {m:'e2e4 c7c5 g1f3 d7d6 d2d4',n:'صقلي — Najdorf',d:'افتتاحية Fischer و Kasparov'},
+  {m:'e2e4 c7c5',n:'دفاع صقلي',d:'الدفاع الأكثر استخداماً عالمياً'},
+  {m:'e2e4 e7e6',n:'الدفاع الفرنسي',d:'جدار صلب ثم هجوم مضاد'},
+  {m:'e2e4 c7c6',n:'دفاع كارو-كان',d:'بنية بيادق قوية ومتينة'},
+  {m:'d2d4 g8f6 c2c4 g7g6',n:'الدفاع الهندي للملك',d:'دفاع ديناميكي بهجوم مضاد'},
+  {m:'d2d4 g8f6 c2c4 e7e6',n:'دفاع نيمزو الهندي',d:'يمنع الأبيض من السيطرة'},
+  {m:'d2d4 d7d5 c2c4',n:'قمبيت الملكة',d:'الأبيض يضحي ببيدق للسيطرة'},
+  {m:'d2d4 d7d5',n:'افتتاح الملكة',d:'معركة استراتيجية في المركز'},
+  {m:'e2e4 e7e5',n:'الافتتاح المفتوح',d:'أكثر الافتتاحيات شيوعاً وتكافؤاً'},
+  {m:'e2e4',n:'افتتاح الملك e4',d:'الحركة الأقوى — تحرر الفيل والملكة'},
+  {m:'d2d4',n:'افتتاح الملكة d4',d:'بنية صلبة واستراتيجية عميقة'},
+  {m:'g1f3 d7d5 g2g3',n:'افتتاح ريتي',d:'هيبرمودرن — سيطرة بدون بيادق مركزية'},
+  {m:'c2c4',n:'الافتتاح الإنجليزي',d:'مرونة عالية وأفكار متعددة'},
+];
+function detectOpening(moves){
+  if(!moves.length) return null;
+  const seq=moves.map(m=>m.from+m.to).join(' ');
+  let best=null,bestLen=0;
+  for(const op of OPENINGS){
+    if(seq.startsWith(op.m)&&op.m.length>bestLen){best=op;bestLen=op.m.length;}
+  }
+  return best;
+}
+
+// ── LICHESS CLOUD EVAL ──
+const evalCache = {};
+async function cloudEval(fen){
+  if(evalCache[fen]) return evalCache[fen];
+  try{
+    const r=await fetch(`https://lichess.org/api/cloud-eval?fen=${encodeURIComponent(fen)}&multiPv=2`,{headers:{Accept:'application/json'}});
+    if(!r.ok) return null;
+    const d=await r.json();
+    evalCache[fen]=d;
+    return d;
+  }catch{return null;}
+}
+
+// ── TIPS ──
+const TIPS=['الفرق بين اللاعب المتوسط والمتقدم هو أن المتقدم يحلل مباراياته دائماً','Magnus Carlsen: "الشطرنج ليس لعبة ذكاء — إنه صبر وتحليل"','كل خطأ فادح هو درس مجاني — المهم أن تتعلم منه','15 دقيقة تكتيك يومياً أفضل من ساعات اللعب بدون تحليل','نهايات الأدوار هي السلاح السري الذي يجهله معظم اللاعبين','أفضل الافتتاحيات هي التي تفهمها — لا التي تحفظها'];
+let tipIdx=0, tipTimer=null;
+function rotateTip(){ge('loadTipTxt').textContent=TIPS[tipIdx++%TIPS.length];}
+
+// ── MATH ──
+function cpToWin(cp){const b=Math.max(-1500,Math.min(1500,cp));return Math.round(50+50*(2/(1+Math.exp(-0.00368208*b))-1));}
+function evStr(cp){if(cp>=9900)return'+M';if(cp<=-9900)return'-M';return(cp>0?'+':'')+(cp/100).toFixed(2);}
+function classify(wB,wA,isBest){
+  if(isBest)return'best';
+  const l=wB-wA;
+  if(l<2)return'best';if(l<6)return'good';if(l<12)return'inacc';if(l<22)return'mistake';return'blunder';
+}
+function makeExpl(type,loss,best){
+  const l=Math.round(loss),b=best||'—';
+  if(type==='best')return'✨ أفضل حركة ممكنة';
+  if(type==='good')return`حركة جيدة — خسرت ${l}% فقط`;
+  if(type==='inacc')return`دقة منخفضة — خسرت ${l}%. الأقوى: ${b}`;
+  if(type==='mistake')return`خطأ — خسرت ${l}%. كان يجب: ${b}`;
+  return`خطأ فادح! خسرت ${l}%. الصحيح: ${b}`;
+}
+function uciToSAN(uci,fen){try{const c=new Chess(fen);const m=c.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||undefined});return m?m.san:uci;}catch{return uci;}}
+const TLBL={best:['tb','★ مثالية'],good:['tg','✓ جيدة'],inacc:['ti','! دقة منخفضة'],mistake:['tm','! خطأ'],blunder:['tx','✗ فادحة']};
+
+// ── NAV ──
+function showLanding(){ge('landingPage').style.display='block';ge('analyzerPage').style.display='none';loadHistory();}
+function showPage(p){ge('landingPage').style.display='none';ge('analyzerPage').style.display='block';if(p!=='results'){ge('inputCard').style.display='block';ge('loadingCard').style.display='none';ge('resultsSection').style.display='none';}}
+
+// ── HISTORY ──
+function saveHistory(acc,n,blund,op){
+  const h=JSON.parse(localStorage.getItem('ga_h')||'[]');
+  h.unshift({acc,n,blund,op:op?.n||'',date:new Date().toLocaleDateString('ar')});
+  if(h.length>10)h.pop();
+  localStorage.setItem('ga_h',JSON.stringify(h));
+  loadHistory();
+}
+function loadHistory(){
+  const h=JSON.parse(localStorage.getItem('ga_h')||'[]');
+  const el=ge('histList'); if(!el)return;
+  if(!h.length){el.innerHTML='<div class="hist-empty">لا توجد مباريات بعد — حلّل أول مباراة!</div>';return;}
+  el.innerHTML='<div class="hist-list">'+h.map((x,i)=>`<div class="hist-item">
+    <div class="hist-acc" style="color:${x.acc>=85?'var(--green)':x.acc>=65?'var(--gold)':'var(--orange)'}">${x.acc}%</div>
+    <div class="hist-info"><div class="hist-date">${x.date}${x.op?' · '+x.op:''}</div><div class="hist-moves">${x.n} حركة · ${x.blund} أخطاء فادحة</div></div>
+    <button class="hist-del" onclick="delHistory(${i},event)">✕</button>
+  </div>`).join('')+'</div>';
+}
+function delHistory(i,e){e.stopPropagation();const h=JSON.parse(localStorage.getItem('ga_h')||'[]');h.splice(i,1);localStorage.setItem('ga_h',JSON.stringify(h));loadHistory();}
+function clearHistory(){localStorage.removeItem('ga_h');loadHistory();}
+
+// ── SHARE ──
+function openShare(){
+  ge('shareScore').textContent=ge('accN').textContent;
+  ge('shareScore').style.color=lastAcc>=85?'var(--green)':lastAcc>=65?'var(--gold)':'var(--orange)';
+  ge('shareDetails').textContent=`${lastMoves} حركة · ${ge('accG').textContent}`;
+  ge('shareModal').classList.add('on');
+}
+function closeShare(){ge('shareModal').classList.remove('on');}
+function copyShare(){
+  const t=`حللت مباراتي على GrandAnalyst 🎯\nالدقة: ${ge('accN').textContent} — ${ge('accG').textContent}\n${lastMoves} حركة · ${ge('sX').textContent} أخطاء فادحة\n\ngrandanalyst.netlify.app`;
+  navigator.clipboard.writeText(t).then(()=>{const b=document.querySelector('.sbtn.copy');b.textContent='✅ تم!';setTimeout(()=>b.textContent='📋 نسخ النتيجة',2000);});
+}
+
+// ── TABS / ERR ──
+function sw(t,el){curTab=t;document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));el.classList.add('on');document.querySelectorAll('.tc').forEach(c=>c.classList.remove('on'));ge('tc-'+t).classList.add('on');hideErr();}
+function showErr(m){ge('errMsg').textContent=m;ge('errBox').classList.add('on');}
+function hideErr(){ge('errBox').classList.remove('on');}
+function setP(p,t){ge('progFill').style.width=p+'%';ge('progTxt').textContent=t;}
+
+// ── BOARD ──
+function initBoard(){
+  if(board){board.destroy();board=null;}
+  board=Chessboard('board',{position:'start',pieceTheme:p=>`https://lichess1.org/assets/piece/cburnett/${p}.svg`,draggable:false});
+  $(window).resize(()=>board?.resize());
+}
+function goMove(idx){
+  if(!allMoves.length)return;
+  idx=Math.max(-1,Math.min(allMoves.length-1,idx));
+  curMove=idx;
+  document.querySelectorAll('.highlight-from,.highlight-to,.highlight-best').forEach(el=>el.classList.remove('highlight-from','highlight-to','highlight-best'));
+  if(idx===-1){
+    board.position('start',false);
+    ge('bmInfo').textContent='الوضع الابتدائي';ge('bmSub').textContent='';
+    updateEval(0,50);ge('bestHint').style.display='none';ge('altLine').style.display='none';
+  }else{
+    const m=allMoves[idx];
+    board.position(m.fenAfter,false);
+    ge('bmInfo').textContent=m.san;
+    ge('bmSub').textContent=m.expl||`${m.player} · حركة ${m.num}`;
+    updateEval(m.cp,m.winPct);
+    setTimeout(()=>{
+      document.querySelector(`.square-${m.from}`)?.classList.add('highlight-from');
+      document.querySelector(`.square-${m.to}`)?.classList.add('highlight-to');
+      if(m.bestUCI?.length>=4){
+        document.querySelector(`.square-${m.bestUCI.slice(0,2)}`)?.classList.add('highlight-best');
+        document.querySelector(`.square-${m.bestUCI.slice(2,4)}`)?.classList.add('highlight-best');
+      }
+    },60);
+    if(m.bestUCI&&m.type!=='best'){
+      ge('bestHint').style.display='block';ge('bestMoveTxt').textContent=m.bestSAN||m.bestUCI;
+      if(m.altText){ge('altLine').style.display='block';ge('altLine').textContent='🔀 '+m.altText;}
+      else ge('altLine').style.display='none';
+    }else{ge('bestHint').style.display='none';ge('altLine').style.display='none';}
+  }
+  document.querySelectorAll('.mv-row').forEach(r=>r.classList.remove('active'));
+  const ar=document.querySelector(`.mv-row[data-i="${idx}"]`);
+  if(ar){ar.classList.add('active');ar.scrollIntoView({block:'nearest',behavior:'smooth'});}
+  ge('btnFirst').disabled=idx<=-1;ge('btnPrev').disabled=idx<=-1;
+  ge('btnNext').disabled=idx>=allMoves.length-1;ge('btnLast').disabled=idx>=allMoves.length-1;
+  const gc=ge('gcursor');
+  if(idx<0){gc.style.display='none';return;}
+  gc.style.display='block';gc.style.left=(idx/(allMoves.length-1||1)*100)+'%';
+}
+function updateEval(cp,winPct){
+  ge('evalFill').style.width=Math.max(5,Math.min(95,winPct))+'%';
+  const s=cp>=9900?'+M':cp<=-9900?'-M':(cp>0?'+':'')+(cp/100).toFixed(2);
+  ge('evNum').textContent=s;
+  ge('evNum').style.color=cp>50?'var(--green)':cp<-50?'var(--red)':'var(--sub)';
+}
+
+// ── MAIN ANALYSIS ──
+async function runAnalysis(){
+  hideErr();
+  let pgn='',usr='',fen='';
+  if(curTab==='pgn'){pgn=ge('pgnIn').value.trim();if(!pgn)return showErr('أدخل PGN المباراة');}
+  else if(curTab==='usr'){usr=ge('usrIn').value.trim();if(!usr)return showErr('أدخل اسم المستخدم');}
+  else{fen=ge('fenIn').value.trim();if(!fen)return showErr('أدخل FEN الموضع');}
+  ge('btnGo').disabled=true;
+  ge('inputCard').style.display='none';
+  ge('loadingCard').style.display='block';
+  ge('resultsSection').style.display='none';
+  setP(2,'');tipTimer=setInterval(rotateTip,4000);rotateTip();
+  try{
+    if(curTab==='usr'){
+      ge('loadTitle').textContent='جارٍ جلب مباراتك...';setP(6,'Chess.com');
+      const now=new Date();
+      const r=await fetch(`https://api.chess.com/pub/player/${usr}/games/${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}`);
+      if(!r.ok)throw new Error('اسم المستخدم غير صحيح أو لا توجد مباريات هذا الشهر');
+      const d=await r.json();
+      if(!d.games?.length)throw new Error('لا توجد مباريات هذا الشهر');
+      pgn=d.games[d.games.length-1].pgn;setP(12,'تم جلب المباراة ✓');
+    }
+    if(curTab==='fen'){
+      ge('loadTitle').textContent='تحليل الموضع...';setP(40,'FEN');
+      const ev=await cloudEval(fen);
+      clearInterval(tipTimer);setP(100,'اكتمل ✓');await sleep(250);
+      showFenResult(fen,ev);return;
+    }
+    ge('loadTitle').textContent='قراءة المباراة...';setP(14,'PGN');
+    const chess=new Chess();
+    let ok=false;
+    try{ok=chess.load_pgn(pgn);}catch(e){}
+    if(!ok){try{ok=chess.load_pgn(pgn,{sloppy:true});}catch(e){}}
+    if(!ok)throw new Error('تعذّر قراءة PGN — انسخه كاملاً من الموقع');
+    const hist=chess.history({verbose:true});
+    if(!hist.length)throw new Error('المباراة فارغة');
+    const chess2=new Chess();
+    const positions=hist.map(mv=>{const fenB=chess2.fen();chess2.move(mv.san);return{fenB,fenA:chess2.fen(),mv};});
+    ge('loadTitle').textContent='تحليل الحركات...';setP(16,`${positions.length} حركة`);
+    allMoves=[];let prevWin=50,lastCp=0;
+    for(let i=0;i<positions.length;i++){
+      setP(16+Math.round((i/positions.length)*78),`${i+1} / ${positions.length}`);
+      ge('loadSub').textContent=positions[i].mv.san;
+      const{fenB,fenA,mv}=positions[i];
+      const isW=mv.color==='w';
+      const ev=await cloudEval(fenB);
+      let cp=lastCp,winPct=cpToWin(cp),bestUCI=null,bestSAN=null,gotEval=false;
+      if(ev?.pvs?.length){
+        const top=ev.pvs[0];
+        if(top.mate!=null){cp=top.mate>0?9999:-9999;gotEval=true;}
+        else if(top.cp!=null){cp=parseInt(top.cp);lastCp=cp;gotEval=true;}
+        winPct=cpToWin(cp);
+        bestUCI=top.moves?.trim().split(/\s+/)[0]||null;
+        if(bestUCI)bestSAN=uciToSAN(bestUCI,fenB);
+      }
+      const playedUCI=mv.from+mv.to+(mv.promotion||'');
+      const isBest=bestUCI&&playedUCI===bestUCI;
+      const winForPlayer=isW?winPct:(100-winPct);
+      const type=gotEval?classify(prevWin,winForPlayer,isBest):'good';
+      const loss=Math.max(0,prevWin-winForPlayer);
+      const expl=makeExpl(type,loss,bestSAN);
+      let altText=null;
+      if(bestSAN&&!isBest&&(type==='mistake'||type==='blunder')){
+        const diff=Math.abs(loss).toFixed(0);
+        altText=`لو لعبت ${bestSAN} كنت ستحسّن فرصك بـ ${diff}%`;
+      }
+      allMoves.push({san:mv.san,from:mv.from,to:mv.to,fenAfter:fenA,
+        player:isW?'أبيض':'أسود',num:Math.floor(i/2)+1,
+        cp,winPct,winForPlayer,type,bestUCI,bestSAN,expl,altText,evStr:evStr(cp)});
+      prevWin=winForPlayer;
+      await sleep(60);
+    }
+    clearInterval(tipTimer);setP(100,'اكتمل ✓');await sleep(300);
+    showResults();
+  }catch(err){
+    clearInterval(tipTimer);
+    ge('loadingCard').style.display='none';ge('inputCard').style.display='block';ge('btnGo').disabled=false;
+    showErr(err.message||'حدث خطأ غير متوقع');
+  }
+}
+
+// ── SHOW RESULTS ──
+function showResults(){
+  ge('loadingCard').style.display='none';ge('resultsSection').style.display='block';
+  const best=allMoves.filter(m=>m.type==='best').length;
+  const good=allMoves.filter(m=>m.type==='good').length;
+  const inacc=allMoves.filter(m=>m.type==='inacc').length;
+  const mist=allMoves.filter(m=>m.type==='mistake').length;
+  const blund=allMoves.filter(m=>m.type==='blunder').length;
+  const n=allMoves.length;
+  const acc=n?Math.round((best*100+good*85+inacc*60+mist*30)/(n*100)*100):0;
+  lastAcc=acc;lastMoves=n;
+  ge('accN').textContent=acc+'%';
+  let g,gc;
+  if(acc>=90){g='ممتاز A+';gc='gA';}else if(acc>=75){g='جيد جداً B';gc='gB';}else if(acc>=55){g='متوسط C';gc='gC';}else{g='يحتاج تطوير D';gc='gD';}
+  ge('accG').textContent=g;ge('accG').className='grade-badge '+gc;
+  ge('sB').textContent=best;ge('sG').textContent=good;ge('sM').textContent=mist;ge('sX').textContent=blund;
+  ge('mvCount').textContent=n+' حركة';
+  const opening=detectOpening(allMoves);
+  if(opening){ge('openingBadge').classList.remove('hidden');ge('openingName').textContent=opening.n;ge('openingDesc').textContent=opening.d;}
+  else ge('openingBadge').classList.add('hidden');
+  ge('mvList').innerHTML=allMoves.map((m,i)=>{
+    const[cls,lbl]=TLBL[m.type]||['tg','✓'];
+    const ec=m.cp>30?'p':m.cp<-30?'n':'z';
+    const wc=m.winForPlayer>=55?'var(--green)':m.winForPlayer<=42?'var(--red)':'var(--sub)';
+    return`<div class="mv-row" data-i="${i}" onclick="goMove(${i})">
+      <span class="mn">${i+1}</span>
+      <div><span class="ms">${m.san} <span style="font-size:9px;color:var(--sub)">${m.player}</span></span>
+      ${m.expl?`<div class="mv-expl">${m.expl}</div>`:''}</div>
+      <span class="mev ${ec}">${m.evStr}</span>
+      <span class="mw" style="color:${wc}">${m.winForPlayer}%</span>
+      <span class="mtype ${cls}">${lbl}</span>
+    </div>`;
+  }).join('');
+  setTimeout(()=>{drawGraph();initBoard();goMove(-1);},120);
+  renderTips(acc,blund,mist,inacc,opening);
+  saveHistory(acc,n,blund,opening);
+}
+
+// ── FEN RESULT ──
+function showFenResult(fen,ev){
+  ge('loadingCard').style.display='none';ge('resultsSection').style.display='block';
+  let cp=0,winPct=50,bestSAN=null;
+  if(ev?.pvs?.length){const top=ev.pvs[0];cp=top.mate!=null?(top.mate>0?9999:-9999):parseInt(top.cp||0);winPct=cpToWin(cp);const b=top.moves?.trim().split(/\s+/)[0];if(b)bestSAN=uciToSAN(b,fen);}
+  ge('accN').textContent=winPct+'%';ge('accN').style.fontSize='36px';
+  ge('accG').textContent=cp>150?'الأبيض أفضل':cp<-150?'الأسود أفضل':'متكافئ';
+  ge('accG').className='grade-badge '+(cp>100?'gA':cp<-100?'gD':'gB');
+  ge('sB').textContent=evStr(cp);ge('sG').textContent=bestSAN||'—';ge('sM').textContent=winPct+'%';ge('sX').textContent='—';
+  ge('mvCount').textContent='موضع';
+  ge('mvList').innerHTML=`<div style="padding:13px;font-size:12px;color:var(--sub)">أفضل حركة: <strong style="color:var(--gold);font-family:var(--mono)">${bestSAN||'—'}</strong> · التقييم: <strong style="color:${cp>=0?'var(--green)':'var(--red)'};font-family:var(--mono)">${evStr(cp)}</strong></div>`;
+  ge('openingBadge').classList.add('hidden');
+  setTimeout(()=>{initBoard();board.position(fen,false);updateEval(cp,winPct);},100);
+  ge('tipList').innerHTML=`<div class="tip"><span class="tipn">→</span><span>${cp>200?'الأبيض يمتلك ميزة واضحة':cp<-200?'الأسود يمتلك ميزة':'الموضع متكافئ — كل حركة مهمة'}</span></div>`;
+}
+
+// ── GRAPH ──
+function drawGraph(){
+  const svg=ge('gsvg');if(!allMoves.length||!svg)return;
+  const W=800,H=80,MID=40;
+  const pts=allMoves.map((m,i)=>[i/(allMoves.length-1||1)*W,MID-Math.max(-800,Math.min(800,m.cp))/800*MID]);
+  const ls=pts.map(([x,y])=>`${x},${y}`).join(' ');
+  const wp=`0,${MID} `+pts.map(([x,y])=>`${x},${Math.min(y,MID)}`).join(' ')+` ${W},${MID}`;
+  const bp=`0,${MID} `+pts.map(([x,y])=>`${x},${Math.max(y,MID)}`).join(' ')+` ${W},${MID}`;
+  svg.innerHTML=`<defs>
+    <linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(34,197,94,.4)"/><stop offset="100%" stop-color="rgba(34,197,94,.02)"/></linearGradient>
+    <linearGradient id="gr" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="rgba(239,68,68,.4)"/><stop offset="100%" stop-color="rgba(239,68,68,.02)"/></linearGradient>
+  </defs>
+  <polygon points="${wp}" fill="url(#gg)"/>
+  <polygon points="${bp}" fill="url(#gr)"/>
+  <line x1="0" y1="${MID}" x2="${W}" y2="${MID}" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+  <polyline points="${ls}" fill="none" stroke="rgba(200,169,81,.85)" stroke-width="1.8" stroke-linejoin="round"/>`;
+  allMoves.forEach((m,i)=>{
+    if(m.type==='blunder'||m.type==='mistake'){
+      const[x,y]=pts[i];
+      svg.innerHTML+=`<circle cx="${x}" cy="${y}" r="4" fill="${m.type==='blunder'?'#ef4444':'#f97316'}" stroke="rgba(0,0,0,.4)" stroke-width="1"/>`;
+    }
+  });
+}
+function graphClick(e){
+  if(!allMoves.length)return;
+  const r=ge('graphWrap').getBoundingClientRect();
+  goMove(Math.max(0,Math.min(allMoves.length-1,Math.round(((e.clientX-r.left)/r.width)*(allMoves.length-1)))));
+}
+
+// ── TRAINING ──
+function renderTips(acc,blund,mist,inacc,opening){
+  const n=allMoves.length;
+  const errO=allMoves.slice(0,Math.min(10,n)).filter(m=>m.type==='mistake'||m.type==='blunder').length;
+  const errM=allMoves.slice(10,Math.min(30,n)).filter(m=>m.type==='mistake'||m.type==='blunder').length;
+  const errE=allMoves.slice(30).filter(m=>m.type==='mistake'||m.type==='blunder').length;
+  const weak=errO>=errM&&errO>=errE&&errO>0?'الافتتاح':errM>=errO&&errM>=errE&&errM>0?'منتصف المباراة':errE>0?'نهاية المباراة':'لا أخطاء واضحة';
+  let level,elo;
+  if(acc>=90){level='متقدم';elo='1500+';}else if(acc>=78){level='فوق المتوسط';elo='1100-1500';}else if(acc>=62){level='متوسط';elo='800-1100';}else{level='مبتدئ';elo='أقل من 800';}
+  const hist=JSON.parse(localStorage.getItem('ga_h')||'[]');
+  let cmpHTML='';
+  if(hist.length>=2){const diff=acc-hist[1].acc;const col=diff>0?'var(--green)':diff<0?'var(--red)':'var(--sub)';const arrow=diff>0?'▲':diff<0?'▼':'─';cmpHTML=`<div class="tip" style="border-color:rgba(96,165,250,.2);background:rgba(96,165,250,.04)"><span class="tipn" style="color:var(--blue)">📈</span><span>مقارنة بالمباراة السابقة: <strong style="color:${col}">${arrow} ${Math.abs(diff)}%</strong> — ${diff>0?'تحسّنت! استمر':diff<0?'لا بأس — التذبذب طبيعي':'نفس المستوى'}</span></div>`;}
+  const links={
+    'مبتدئ':[{l:'مبادئ الافتتاح',u:'https://lichess.org/learn#/1',d:'قواعد الحركة الأولى'},{l:'تكتيك fork',u:'https://lichess.org/training/fork',d:'تدرب على الشوكة'}],
+    'متوسط':[{l:'تكتيك المتوسط',u:'https://lichess.org/training/middlegame',d:'تقوية مرحلة المتوسط'},{l:'الافتتاحيات',u:'https://lichess.org/study',d:'ادرس افتتاحيتك'}],
+    'فوق المتوسط':[{l:'نهايات الأدوار',u:'https://lichess.org/training/endgame',d:'نهاية الملك والبيدق'},{l:'تكتيك متقدم',u:'https://lichess.org/training/advancedPawn',d:'تكتيكيات متقدمة'}],
+    'متقدم':[{l:'مباريات Grand Masters',u:'https://lichess.org/games/search',d:'تعلّم من المحترفين'},{l:'نهايات الرخ',u:'https://lichess.org/training/rookEndgame',d:'نهايات معقدة'}],
+  };
+  const lnks=links[level]||links['متوسط'];
+  const bm=allMoves.filter(m=>m.type==='blunder').map(m=>m.san).slice(0,3).join('، ');
+  const html=[];
+  html.push(`<div class="tip" style="border-color:rgba(200,169,81,.25);background:rgba(200,169,81,.05)"><span class="tipn">🎯</span><div><strong style="color:var(--gold)">${level} · ELO تقديري: ${elo}</strong><div style="margin-top:4px;font-size:12px;color:var(--sub)">نقطة ضعفك: <strong style="color:var(--txt)">${weak}</strong>${opening?` · افتتاحيتك: <strong style="color:var(--blue)">${opening.n}</strong>`:''}</div></div></div>`);
+  if(blund>0)html.push(`<div class="tip"><span class="tipn">1</span><span>ارتكبت ${blund} خطأ فادح في: <strong style="color:var(--red)">${bm}</strong> — قبل كل حركة اسأل: هل قطعتي مهددة؟ هل أفتح خطاً على ملكي؟</span></div>`);
+  if(weak==='الافتتاح')html.push(`<div class="tip"><span class="tipn">2</span><span>أخطاؤك في <strong>الافتتاح</strong> — 3 مبادئ: طوّر الحصان والفيل أولاً، لا تحرّك نفس القطعة مرتين، حصّن ملكك قبل الهجوم</span></div>`);
+  else if(weak==='منتصف المباراة')html.push(`<div class="tip"><span class="tipn">2</span><span>أخطاؤك في <strong>منتصف المباراة</strong> — قبل كل حركة اسأل: ماذا يهدد خصمي؟ هذا السؤال وحده يقضي على معظم الأخطاء الفادحة</span></div>`);
+  else if(weak==='نهاية المباراة')html.push(`<div class="tip"><span class="tipn">2</span><span>أخطاؤك في <strong>نهاية المباراة</strong> — ادرس نهاية الملك والبيدق أولاً، إتقانها يصنع فارقاً ضخماً في نتائجك</span></div>`);
+  if(cmpHTML)html.push(cmpHTML);
+  html.push(`<div class="tip"><span class="tipn">📚</span><div style="width:100%"><strong style="font-size:13px">تمارين لمستوى ${level}:</strong><div style="display:flex;flex-direction:column;gap:6px;margin-top:9px">${lnks.map(x=>`<a href="${x.u}" target="_blank" style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;background:var(--s3);border-radius:7px;text-decoration:none;border:1px solid var(--line)"><div><div style="font-size:12px;color:var(--txt);font-weight:600">${x.l}</div><div style="font-size:10px;color:var(--sub);margin-top:1px">${x.d}</div></div><span style="color:var(--gold)">←</span></a>`).join('')}</div></div></div>`);
+  ge('tipList').innerHTML=html.join('');
+}
+
+// ── RESET ──
+function doReset(){
+  ge('resultsSection').style.display='none';ge('inputCard').style.display='block';ge('btnGo').disabled=false;
+  allMoves=[];curMove=-1;if(board){board.destroy();board=null;}hideErr();
+}
+
+// ── KEYBOARD ──
+document.addEventListener('keydown',e=>{
+  if(!allMoves.length||ge('resultsSection').style.display==='none')return;
+  if(e.key==='ArrowRight'||e.key==='ArrowDown')goMove(curMove+1);
+  if(e.key==='ArrowLeft'||e.key==='ArrowUp')goMove(curMove-1);
+  if(e.key==='Home')goMove(-1);if(e.key==='End')goMove(allMoves.length-1);
+});
+
+// ── INIT ──
+async function init(){
+  showLanding();
+  try{
+    const r=await fetch('https://lichess.org/api/cloud-eval?fen=rnbqkbnr%2Fpppppppp%2F8%2F8%2F4P3%2F8%2FPPPP1PPP%2FRNBQKBNR+b+KQkq+-+0+1',{headers:{Accept:'application/json'}});
+    if(r.ok){ge('sDot').className='sdot ok';ge('sLbl').textContent='متصل ⚡';}
+    else throw 0;
+  }catch{ge('sLbl').textContent='اتصال محدود';}
+}
+window.onload=init;
+</script>
+</body>
+</html>
